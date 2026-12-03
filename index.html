@@ -303,8 +303,7 @@ function animate(){
   camera.position.y=13-(13-7.2)*ease;
   camera.lookAt(0,6.3,0);
   tree.rotation.y=Math.sin(t*.12)*.045;
-  if(t>4&&t<25){$('story').classList.add('show');$('orb').classList.add('show');if(t>8&&t<15){$('storyTitle').textContent='A little village beneath a very big wonder.';$('storySub').textContent='A cabin. A home. And a tree that touches the stars.';}else if(t>=15){$('storyTitle').textContent='Some magic is bigger than the sky.';$('storySub').textContent='Let the lights fall like golden snow.';}}
-  if(t>20){$('bottom').classList.add('show');}
+  if(t>4){$('story').classList.add('show');$('orb').classList.add('show');}
  }
  const time=clock.elapsedTime;
  for(const sys of particleSystems){
@@ -312,7 +311,7 @@ function animate(){
   for(let i=0;i<sys.count;i++){const k=i*3;a[k]+=Math.sin(time*.45+sys.phase[i])*.0025;a[k+1]-=sys.vel[i]*dt*(sys.type==='gold'?(1+burst*.65):1);a[k+2]+=Math.cos(time*.3+sys.phase[i])*.0018;if(a[k+1]<-.5){a[k+1]=sys.type==='gold'?18+Math.random()*12:18+Math.random()*10;a[k]=(Math.random()-.5)*38;a[k+2]=(Math.random()-.5)*24;}}
   sys.points.geometry.attributes.position.needsUpdate=true;
  }
- if(tree?.userData.ornaments){tree.userData.ornaments.forEach((o,i)=>{o.position.y+=Math.sin(time*1.2+o.userData.phase)*.0009;});tree.userData.star.rotation.y=time*.3;tree.userData.star.rotation.z=Math.sin(time*.7)*.09;}
+ if(tree?.userData.ornaments){tree.userData.ornaments.forEach((o,i)=>{o.position.y+=Math.sin(time*1.2+o.userData.phase)*.0009;});tree.userData.star.rotation.y=time*.3;tree.userData.star.rotation.z=Math.sin(time*.7)*.09;}if(scene.userData.santa)scene.userData.santa.position.y=Math.sin(time*1.8)*.035;if(scene.userData.rudolph)scene.userData.rudolph.position.y=Math.sin(time*2.2+.8)*.045;
  renderer.render(scene,camera);
 }
 function onTreeClick(e){
