@@ -74,6 +74,18 @@ body{isolation:isolate}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .orb{position:fixed;z-index:1;width:38vw;height:38vw;max-width:520px;max-height:520px;left:50%;top:51%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(243,190,91,.12),rgba(243,190,91,0) 68%);pointer-events:none;opacity:0;transition:opacity 2s}
 .orb.show{opacity:1}
+
+.journey{position:fixed;z-index:12;left:50%;bottom:6%;transform:translateX(-50%);width:min(92%,650px);padding:20px;border:1px solid rgba(246,215,138,.35);border-radius:20px;background:rgba(5,22,16,.93);backdrop-filter:blur(18px);box-shadow:0 22px 80px #0009;opacity:0;visibility:hidden;transition:.6s}
+.journey.show{opacity:1;visibility:visible}
+.journey-top{display:flex;justify-content:space-between;color:#e8ca88;font-size:9px;letter-spacing:.18em}
+.journey-progress{height:3px;background:#ffffff22;margin:12px 0 15px}.journey-progress span{display:block;height:100%;background:#f6d78a;width:0;transition:.4s}
+.journey h3{font:500 clamp(27px,4vw,39px)/1 'Cormorant Garamond',serif;margin:0 0 8px;color:#fff0ce}
+.journey-copy{font-size:11px;line-height:1.7;color:#fff0c9bb;margin:0 0 16px}
+.journey-choices{display:flex;gap:9px;flex-wrap:wrap}
+.journey-choice{flex:1 1 190px;min-height:42px;border:1px solid #f6d78a55;border-radius:12px;padding:11px;background:#ffffff09;color:#ffedc7;font:600 10px Manrope,sans-serif;cursor:pointer}
+.journey-choice:hover{background:#f6d78a22;border-color:#f6d78a}
+.journey-note{font-size:9px;color:#fff0c977;margin-top:12px}
+@media(max-width:650px){.journey{bottom:4%;padding:15px}.journey-choice{flex-basis:100%;min-height:36px}.story{top:7%}}
 @media(max-width:650px){.topline{top:15px;left:15px;right:15px}.brand{font-size:8px}.pill{padding:9px 11px;font-size:8px}.story{top:13%}.story p{font-size:10px}.bottom{bottom:20px}.bottom .sub{font-size:8px}.intro-copy{top:13%}.open-hint{bottom:9%}.gift-wrap{width:min(76vw,320px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
@@ -91,6 +103,7 @@ body{isolation:isolate}
 </section>
 <div class="story" id="story"><div class="eyebrow">And now, look up</div><h2 id="storyTitle">A little Christmas magic.</h2><p id="storySub">Some things are meant to be seen in all their wonder.</p></div>
 <div class="bottom" id="bottom"><div class="personal" id="personalLine">Wishing you a Christmas full of wonder.</div><div class="sub" id="fromLine">Made with a little extra magic</div><div class="controls"><button class="cta" id="lightsBtn" type="button">Make it sparkle</button><button class="cta ghost" id="replayBtn" type="button">Replay the reveal</button></div></div>
+<section class="journey" id="journey" aria-live="polite"><div class="journey-top"><span id="journeyStep">A TWO-MINUTE CHRISTMAS ADVENTURE</span><span id="journeyCount">1 / 6</span></div><div class="journey-progress"><span id="journeyBar"></span></div><h3 id="journeyTitle">The forest is calling…</h3><p class="journey-copy" id="journeyCopy">A trail of golden footprints appears in the snow.</p><div class="journey-choices" id="journeyChoices"></div><div class="journey-note" id="journeyNote">Your choices shape the story.</div></section>
 <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
  <div class="modal"><h3 id="modalTitle">Send a little wonder</h3><p>Create a personal version of MASSIVE for someone special. Their details travel in the link, so you don't need to edit anything.</p>
   <label class="field"><span>To</span><input id="toInput" maxlength="70" placeholder="Their name"></label>
@@ -224,8 +237,8 @@ function buildVillage(){
   const glow=new THREE.PointLight(0xffb85b,large?5:3,7,2);glow.position.set(0,1.5,d/2+.8);g.add(glow);
   return g;
  }
- cabin(-7.05,2.2,.88,false);
- cabin(7.0,1.8,1.03,true);
+ cabin(-6.7,2.2,.30,false);
+ cabin(6.7,1.8,.34,true);
  // A winding, snow-dusted path leads from the tiny homes towards the enormous tree.
  const pathMat=new THREE.MeshStandardMaterial({color:0x8d8068,roughness:1});
  for(let i=0;i<9;i++){
