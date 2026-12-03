@@ -269,13 +269,13 @@ function buildVillage(){
 function buildCompanions(){
  const fur=new THREE.MeshStandardMaterial({color:0x98603b}),cream=new THREE.MeshStandardMaterial({color:0xf0dfc3}),red=new THREE.MeshStandardMaterial({color:0xa52b35}),white=new THREE.MeshStandardMaterial({color:0xfff0d8}),dark=new THREE.MeshStandardMaterial({color:0x241a16}),gold=new THREE.MeshStandardMaterial({color:0xf2c76e,metalness:.5});
  function ball(g,m,x,y,z,a,b,c){const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.position.set(x,y,z);o.scale.set(a,b,c);g.add(o);return o;}
- const santa=new THREE.Group();santa.position.set(-2.25,0,5.9);santa.scale.setScalar(.72);scene.add(santa);
+ const santa=new THREE.Group();santa.position.set(-1.2,0,5.9);santa.scale.setScalar(.72);scene.add(santa);
  ball(santa,red,0,.85,0,.42,.56,.31);ball(santa,cream,0,1.52,.02,.33,.37,.3);ball(santa,white,0,1.29,.2,.28,.12,.15);ball(santa,white,0,1.04,.28,.22,.2,.1);
  const hat=new THREE.Mesh(new THREE.ConeGeometry(.3,.62,14),red);hat.position.y=1.97;santa.add(hat);ball(santa,white,.05,2.28,0,.12,.12,.12);
  const beard=new THREE.Mesh(new THREE.ConeGeometry(.24,.42,12),white);beard.position.set(0,1.26,.22);santa.add(beard);
  const belt=new THREE.Mesh(new THREE.BoxGeometry(.7,.1,.55),dark);belt.position.y=.75;santa.add(belt);
  for(const x of [-.27,.27]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.4,4,8),red);arm.position.set(x,.94,0);arm.rotation.z=x<0?-.45:.45;santa.add(arm);}
- const rudolph=new THREE.Group();rudolph.position.set(2.05,0,5.7);rudolph.scale.setScalar(.72);scene.add(rudolph);
+ const rudolph=new THREE.Group();rudolph.position.set(1.2,0,5.7);rudolph.scale.setScalar(.72);scene.add(rudolph);
  ball(rudolph,fur,0,.72,0,.34,.45,.28);ball(rudolph,fur,0,1.28,.02,.28,.3,.25);ball(rudolph,cream,0,1.13,.23,.2,.14,.1);
  const noseMat=new THREE.MeshStandardMaterial({color:0xff2929,emissive:0xff1515,emissiveIntensity:3});ball(rudolph,noseMat,0,1.23,.45,.1,.1,.08);
  for(const x of [-.11,.11])ball(rudolph,dark,x,1.37,.24,.03,.04,.025);
@@ -299,13 +299,14 @@ function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camer
 function animate(){
  requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  const t=elapsed,time=clock.elapsedTime;
+ const characterZ=innerWidth<650?15.5:12.5,characterY=innerWidth<650?3.4:3.0;
  if(started&&!treeReveal){
-  camera.position.set(0,4.8,18);camera.lookAt(0,1.25,5.55);
+  camera.position.set(0,characterY,characterZ);camera.lookAt(0,1.05,5.7);
  }else if(started&&treeReveal){
   const p=Math.min(1,(time-treeRevealAt)/7),ease=1-Math.pow(1-p,3);
   const targetZ=innerWidth<650?38:29;
-  camera.position.set(0,4.8+(7.2-4.8)*ease,18+(targetZ-18)*ease);
-  camera.lookAt(0,1.25+(6.3-1.25)*ease,5.55*(1-ease));
+  camera.position.set(0,characterY+(7.2-characterY)*ease,characterZ+(targetZ-characterZ)*ease);
+  camera.lookAt(0,1.05+(6.3-1.05)*ease,5.7*(1-ease));
   tree.rotation.y=Math.sin(time*.12)*.045;
   if(p>.78){$('story').classList.add('show');$('orb').classList.add('show');$('bottom').classList.add('show');}
  }
