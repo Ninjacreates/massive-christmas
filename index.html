@@ -298,7 +298,7 @@ function makeStars(){
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));}
 function animate(){
  requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
- const t=elapsed;
+ const t=elapsed,time=clock.elapsedTime;
  if(started&&!treeReveal){
   camera.position.set(0,4.8,18);camera.lookAt(0,1.25,5.55);
  }else if(started&&treeReveal){
@@ -309,7 +309,6 @@ function animate(){
   tree.rotation.y=Math.sin(time*.12)*.045;
   if(p>.78){$('story').classList.add('show');$('orb').classList.add('show');$('bottom').classList.add('show');}
  }
- const time=clock.elapsedTime;
  for(const sys of particleSystems){
   const a=sys.points.geometry.attributes.position.array;
   for(let i=0;i<sys.count;i++){const k=i*3;a[k]+=Math.sin(time*.45+sys.phase[i])*.0025;a[k+1]-=sys.vel[i]*dt*(sys.type==='gold'?(1+burst*.65):1);a[k+2]+=Math.cos(time*.3+sys.phase[i])*.0018;if(a[k+1]<-.5){a[k+1]=sys.type==='gold'?18+Math.random()*12:18+Math.random()*10;a[k]=(Math.random()-.5)*38;a[k+2]=(Math.random()-.5)*24;}}
