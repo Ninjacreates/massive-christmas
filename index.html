@@ -338,13 +338,13 @@ function renderAdventure(){
  if(adventureIndex>=adventure.length){
   $('journeyStep').textContent='YOUR CHRISTMAS WISH IS ON ITS WAY';$('journeyCount').textContent='COMPLETE';$('journeyBar').style.width='100%';
   $('journeyTitle').textContent=recipient?'Merry Christmas, '+recipient+'.':'Merry Christmas!';
-  $('journeyCopy').textContent=(message?message+' ':'')+'May your days be bright, your heart feel at home, and your year ahead be filled with wonderful surprises.';
+  $('journeyCopy').textContent=(message?message+' ':'')+'May your days be bright, your heart feel at home, and your year ahead be filled with wonderful surprises. Your adventure choices — '+adventurePicks.map(p=>p.choice).join('; ')+' — are now part of this Christmas memory.';
   $('journeyChoices').innerHTML='<button class="journey-choice" type="button" id="finishAdventure">Let the magic fly ✨</button><button class="journey-choice" type="button" id="restartAdventure">Take the adventure again</button>';
   $('journeyNote').textContent=sender?'A Christmas wish from '+sender:'A little wonder, made to be shared';
   $('finishAdventure').addEventListener('click',finishAdventure);$('restartAdventure').addEventListener('click',()=>{adventureIndex=0;adventurePicks.length=0;renderAdventure();});return;
  }
  const step=adventure[adventureIndex];$('journeyStep').textContent=adventureIndex===0?'A TWO-MINUTE CHRISTMAS ADVENTURE':'CHAPTER '+(adventureIndex+1)+' · THE CHRISTMAS MYSTERY';
- $('journeyTitle').textContent=step.title;$('journeyCopy').textContent=step.copy;$('journeyChoices').innerHTML='';
+ $('journeyTitle').textContent=step.title;$('journeyCopy').textContent=step.copy+(adventurePicks.length?' Your last choice was to '+adventurePicks[adventurePicks.length-1].choice.toLowerCase()+', and the forest seems to sparkle in reply.':'');$('journeyChoices').innerHTML='';
  step.options.forEach((choice,index)=>{const b=document.createElement('button');b.type='button';b.className='journey-choice';b.textContent=choice;b.addEventListener('click',()=>chooseAdventure(choice,index));$('journeyChoices').appendChild(b);});
  $('journeyNote').textContent='Your choices shape the journey. Take your time and enjoy the little details.';
 }
