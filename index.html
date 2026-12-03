@@ -146,7 +146,7 @@ function init3D(){
  const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0x17251d,roughness:.3,metalness:.28}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
  const halo=new THREE.Mesh(new THREE.CircleGeometry(11,80),new THREE.MeshBasicMaterial({color:0xc18a38,transparent:true,opacity:.1,side:THREE.DoubleSide}));halo.rotation.x=-Math.PI/2;halo.position.y=-.105;scene.add(halo);
  tree=new THREE.Group();tree.position.y=0;scene.add(tree);
- buildTree();buildVillage();
+ buildTree();buildVillage();buildCompanions();
  makeParticles(1050, 'gold');makeParticles(750,'snow');makeStars();
  window.addEventListener('resize',resize);canvas.addEventListener('pointerdown',onTreeClick);
  animate();
@@ -263,6 +263,24 @@ function buildVillage(){
  }
 }
 
+
+function buildCompanions(){
+ const fur=new THREE.MeshStandardMaterial({color:0x98603b}),cream=new THREE.MeshStandardMaterial({color:0xf0dfc3}),red=new THREE.MeshStandardMaterial({color:0xa52b35}),white=new THREE.MeshStandardMaterial({color:0xfff0d8}),dark=new THREE.MeshStandardMaterial({color:0x241a16}),gold=new THREE.MeshStandardMaterial({color:0xf2c76e,metalness:.5});
+ function ball(g,m,x,y,z,a,b,c){const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.position.set(x,y,z);o.scale.set(a,b,c);g.add(o);return o;}
+ const santa=new THREE.Group();santa.position.set(-2.25,0,5.9);santa.scale.setScalar(.72);scene.add(santa);
+ ball(santa,red,0,.85,0,.42,.56,.31);ball(santa,cream,0,1.52,.02,.33,.37,.3);ball(santa,white,0,1.29,.2,.28,.12,.15);ball(santa,white,0,1.04,.28,.22,.2,.1);
+ const hat=new THREE.Mesh(new THREE.ConeGeometry(.3,.62,14),red);hat.position.y=1.97;santa.add(hat);ball(santa,white,.05,2.28,0,.12,.12,.12);
+ const beard=new THREE.Mesh(new THREE.ConeGeometry(.24,.42,12),white);beard.position.set(0,1.26,.22);santa.add(beard);
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.7,.1,.55),dark);belt.position.y=.75;santa.add(belt);
+ for(const x of [-.27,.27]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.4,4,8),red);arm.position.set(x,.94,0);arm.rotation.z=x<0?-.45:.45;santa.add(arm);}
+ const rudolph=new THREE.Group();rudolph.position.set(2.05,0,5.7);rudolph.scale.setScalar(.72);scene.add(rudolph);
+ ball(rudolph,fur,0,.72,0,.34,.45,.28);ball(rudolph,fur,0,1.28,.02,.28,.3,.25);ball(rudolph,cream,0,1.13,.23,.2,.14,.1);
+ const noseMat=new THREE.MeshStandardMaterial({color:0xff2929,emissive:0xff1515,emissiveIntensity:3});ball(rudolph,noseMat,0,1.23,.45,.1,.1,.08);
+ for(const x of [-.11,.11])ball(rudolph,dark,x,1.37,.24,.03,.04,.025);
+ for(const x of [-.2,.2]){const antler=new THREE.Group();antler.position.set(x,1.5,0);rudolph.add(antler);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,7),gold);stem.position.y=.21;antler.add(stem);const fork=new THREE.Mesh(new THREE.CylinderGeometry(.018,.027,.24,7),gold);fork.position.set(x<0?-.07:.07,.36,0);fork.rotation.z=x<0?-.55:.55;antler.add(fork);}
+ scene.userData.santa=santa;scene.userData.rudolph=rudolph;
+}
+
 const particleSystems=[];
 function makeParticles(count,type){
  const geo=new THREE.BufferGeometry(),pos=new Float32Array(count*3),vel=new Float32Array(count),phase=new Float32Array(count),size=new Float32Array(count);
@@ -305,12 +323,38 @@ function startAudio(){if(muted)return;try{ctx=ctx||new (window.AudioContext||win
 function tone(freq,dur,type='sine',vol=.035,delay=0){if(muted)return;startAudio();if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,ctx.currentTime+delay);g.gain.setValueAtTime(.0001,ctx.currentTime+delay);g.gain.exponentialRampToValueAtTime(vol,ctx.currentTime+delay+.025);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+delay+dur);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+delay);o.stop(ctx.currentTime+delay+dur+.04);}
 function chime(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.9,'sine',.045,i*.12));}
 function sparkle(power=1){burst=Math.min(2,burst+.6*power);setTimeout(()=>burst=Math.max(0,burst-.6*power),1700);tone(880,.55,'sine',.035);tone(1320,.7,'triangle',.022,.1);}
-function openGift(){
- if(started)return;started=true;$('gift').classList.add('opening');$('intro').classList.add('gone');$('story').classList.add('show');sparkle(1.5);chime();setTimeout(()=>{$('bottom').classList.add('show');$('orb').classList.add('show');},20000);
+
+const adventure=[
+ {title:'Choose your way into the snow',copy:'A trail of golden footprints winds away from the giant tree. A little bell rings between the pines. Which way will you go?',options:['Follow the golden footprints','Follow the distant bells']},
+ {title:'A surprise visitor',copy:'The trail opens into a tiny clearing. Santa steps from behind a snowy fir, carrying a map that glows at the edges. “Ah! Just the explorer I needed.”',options:['Offer to help Santa','Ask about the glowing map']},
+ {title:'Rudolph needs a hand',copy:'A cheerful red nose glows beside the sleigh. Rudolph gives a hopeful nod: one last sparkle is missing from the Christmas route.',options:['Polish Rudolph’s nose with stardust','Help Rudolph find the brightest star']},
+ {title:'Inside the little workshop',copy:'The workshop is full of tiny bells, ribbons and impossible-looking presents. Santa says the best gift is chosen with the heart, not the wrapping.',options:['Choose a gift of laughter','Choose a gift of kindness']},
+ {title:'One last Christmas choice',copy:'Santa and Rudolph invite you to add one final touch to the night. The whole forest seems to hold its breath.',options:['Send a wish to someone you love','Send a wish of peace to the world']},
+ {title:'The sky is yours',copy:'The sleigh is ready. Rudolph’s nose shines like a tiny sunrise, and Santa places your wish among the stars. Ready to let the magic fly?',options:['Release the golden Christmas lights','Ring the sleigh bells and make a wish']}
+];
+let adventureIndex=0;const adventurePicks=[];
+function renderAdventure(){
+ $('journey').classList.add('show');$('journeyCount').textContent=Math.min(adventureIndex+1,6)+' / 6';$('journeyBar').style.width=(Math.min(adventureIndex,6)/6*100)+'%';
+ if(adventureIndex>=adventure.length){
+  $('journeyStep').textContent='YOUR CHRISTMAS WISH IS ON ITS WAY';$('journeyCount').textContent='COMPLETE';$('journeyBar').style.width='100%';
+  $('journeyTitle').textContent=recipient?'Merry Christmas, '+recipient+'.':'Merry Christmas!';
+  $('journeyCopy').textContent=(message?message+' ':'')+'May your days be bright, your heart feel at home, and your year ahead be filled with wonderful surprises.';
+  $('journeyChoices').innerHTML='<button class="journey-choice" type="button" id="finishAdventure">Let the magic fly ✨</button><button class="journey-choice" type="button" id="restartAdventure">Take the adventure again</button>';
+  $('journeyNote').textContent=sender?'A Christmas wish from '+sender:'A little wonder, made to be shared';
+  $('finishAdventure').addEventListener('click',finishAdventure);$('restartAdventure').addEventListener('click',()=>{adventureIndex=0;adventurePicks.length=0;renderAdventure();});return;
+ }
+ const step=adventure[adventureIndex];$('journeyStep').textContent=adventureIndex===0?'A TWO-MINUTE CHRISTMAS ADVENTURE':'CHAPTER '+(adventureIndex+1)+' · THE CHRISTMAS MYSTERY';
+ $('journeyTitle').textContent=step.title;$('journeyCopy').textContent=step.copy;$('journeyChoices').innerHTML='';
+ step.options.forEach((choice,index)=>{const b=document.createElement('button');b.type='button';b.className='journey-choice';b.textContent=choice;b.addEventListener('click',()=>chooseAdventure(choice,index));$('journeyChoices').appendChild(b);});
+ $('journeyNote').textContent='Your choices shape the journey. Take your time and enjoy the little details.';
 }
+function chooseAdventure(choice,index){adventurePicks.push({choice,index});adventureIndex++;sparkle(.65);if(adventureIndex===2&&scene.userData.santa)scene.userData.santa.rotation.y=.28;if(adventureIndex===3&&scene.userData.rudolph)scene.userData.rudolph.rotation.y=-.22;renderAdventure();}
+function finishAdventure(){$('journey').classList.remove('show');$('bottom').classList.add('show');$('orb').classList.add('show');$('storyTitle').textContent=recipient?'A little wonder for '+recipient+'.':'A little wonder for everyone.';$('storySub').textContent='From Santa, Rudolph, and this little corner of the winter sky.';sparkle(2);chime();}
+function openGift(){if(started)return;started=true;adventureIndex=0;adventurePicks.length=0;$('gift').classList.add('opening');$('intro').classList.add('gone');$('story').classList.add('show');$('storyTitle').textContent='The Christmas mystery begins…';$('storySub').textContent='Santa and Rudolph are waiting somewhere in the snow.';renderAdventure();sparkle(1.5);chime();}
+
 $('gift').addEventListener('click',openGift);$('gift').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGift();}});
 $('lightsBtn').addEventListener('click',()=>{sparkle(2);if(tree){tree.userData.ornaments.forEach(o=>{o.material.emissive=new THREE.Color(0x4b2b08);o.material.emissiveIntensity=1.2;setTimeout(()=>{o.material.emissiveIntensity=0;},1200);});}showToast('A little more magic, just for you.');});
-$('replayBtn').addEventListener('click',()=>{started=false;elapsed=0;$('storyTitle').textContent=recipient?`${recipient}, look what is waiting for you.`:'A little Christmas magic.';$('storySub').textContent='A moment made to glow.';$('bottom').classList.remove('show');$('story').classList.remove('show');$('orb').classList.remove('show');$('gift').classList.remove('opening');$('intro').classList.remove('gone');camera.position.set(0,5,29);camera.lookAt(0,6,0);});
+$('replayBtn').addEventListener('click',()=>{started=false;elapsed=0;adventureIndex=0;adventurePicks.length=0;$('journey').classList.remove('show');$('storyTitle').textContent=recipient?`${recipient}, look what is waiting for you.`:'A little Christmas magic.';$('storySub').textContent='A moment made to glow.';$('bottom').classList.remove('show');$('story').classList.remove('show');$('orb').classList.remove('show');$('gift').classList.remove('opening');$('intro').classList.remove('gone');camera.position.set(0,5,29);camera.lookAt(0,6,0);});
 $('soundBtn').addEventListener('click',()=>{muted=!muted;$('soundBtn').textContent=muted?'Sound off':'Sound on';$('soundBtn').setAttribute('aria-label',muted?'Turn sound on':'Turn sound off');if(!muted){startAudio();chime();}});
 function showToast(text){const el=$('toast');el.textContent=text;el.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),2400);}
 const modal=$('modalBackdrop');
