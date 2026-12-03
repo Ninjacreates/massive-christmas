@@ -137,18 +137,19 @@ function init3D(){
  if(!window.THREE){document.body.classList.add('no3d');return;}
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));renderer.setSize(innerWidth,innerHeight);
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
- scene=new THREE.Scene();scene.background=new THREE.Color(0x06130f);scene.fog=new THREE.FogExp2(0x071710,.022);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x06130f);scene.fog=new THREE.FogExp2(0x071710,.015);
  camera=new THREE.PerspectiveCamera(39,innerWidth/innerHeight,.1,180);camera.position.set(0,5,29);camera.lookAt(0,6,0);
  clock=new THREE.Clock();raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  scene.add(new THREE.HemisphereLight(0xc9e6df,0x182015,2.1));
- const key=new THREE.DirectionalLight(0xffe0a2,3.1);key.position.set(-8,15,9);scene.add(key);
+ const key=new THREE.DirectionalLight(0xffe0a2,3.6);key.position.set(-8,18,9);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-22;key.shadow.camera.right=22;key.shadow.camera.top=24;key.shadow.camera.bottom=-12;scene.add(key);
  const rim=new THREE.PointLight(0xffbd55,95,38,2);rim.position.set(7,11,-5);scene.add(rim);
- const cool=new THREE.PointLight(0x6da99b,55,40,2);cool.position.set(-9,8,3);scene.add(cool);
+ const cool=new THREE.PointLight(0x6da99b,68,48,2);cool.position.set(-9,8,3);scene.add(cool);
+ const fill=new THREE.PointLight(0xffd6a0,32,26,2);fill.position.set(0,5,11);scene.add(fill);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0x17251d,roughness:.3,metalness:.28}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
  const halo=new THREE.Mesh(new THREE.CircleGeometry(11,80),new THREE.MeshBasicMaterial({color:0xc18a38,transparent:true,opacity:.1,side:THREE.DoubleSide}));halo.rotation.x=-Math.PI/2;halo.position.y=-.105;scene.add(halo);
  tree=new THREE.Group();tree.position.y=0;scene.add(tree);
- buildTree();buildVillage();buildCompanions();tree.visible=false;
+ buildTree();buildVillage();buildCompanions();buildAtmosphere();tree.visible=false;
  makeParticles(1050, 'gold');makeParticles(750,'snow');makeStars();
  window.addEventListener('resize',resize);canvas.addEventListener('pointerdown',onTreeClick);
  animate();
@@ -267,21 +268,93 @@ function buildVillage(){
 
 
 function buildCompanions(){
- const fur=new THREE.MeshStandardMaterial({color:0x98603b}),cream=new THREE.MeshStandardMaterial({color:0xf0dfc3}),red=new THREE.MeshStandardMaterial({color:0xa52b35}),white=new THREE.MeshStandardMaterial({color:0xfff0d8}),dark=new THREE.MeshStandardMaterial({color:0x241a16}),gold=new THREE.MeshStandardMaterial({color:0xf2c76e,metalness:.5});
- function ball(g,m,x,y,z,a,b,c){const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.position.set(x,y,z);o.scale.set(a,b,c);g.add(o);return o;}
- const santa=new THREE.Group();santa.position.set(-1.2,0,5.9);santa.scale.setScalar(.72);scene.add(santa);
- ball(santa,red,0,.85,0,.42,.56,.31);ball(santa,cream,0,1.52,.02,.33,.37,.3);ball(santa,white,0,1.29,.2,.28,.12,.15);ball(santa,white,0,1.04,.28,.22,.2,.1);
- const hat=new THREE.Mesh(new THREE.ConeGeometry(.3,.62,14),red);hat.position.y=1.97;santa.add(hat);ball(santa,white,.05,2.28,0,.12,.12,.12);
- const beard=new THREE.Mesh(new THREE.ConeGeometry(.24,.42,12),white);beard.position.set(0,1.26,.22);santa.add(beard);
- const belt=new THREE.Mesh(new THREE.BoxGeometry(.7,.1,.55),dark);belt.position.y=.75;santa.add(belt);
- for(const x of [-.27,.27]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.4,4,8),red);arm.position.set(x,.94,0);arm.rotation.z=x<0?-.45:.45;santa.add(arm);}
- const rudolph=new THREE.Group();rudolph.position.set(1.2,0,5.7);rudolph.scale.setScalar(.72);scene.add(rudolph);
- ball(rudolph,fur,0,.72,0,.34,.45,.28);ball(rudolph,fur,0,1.28,.02,.28,.3,.25);ball(rudolph,cream,0,1.13,.23,.2,.14,.1);
- const noseMat=new THREE.MeshStandardMaterial({color:0xff2929,emissive:0xff1515,emissiveIntensity:3});ball(rudolph,noseMat,0,1.23,.45,.1,.1,.08);
- for(const x of [-.11,.11])ball(rudolph,dark,x,1.37,.24,.03,.04,.025);
- for(const x of [-.2,.2]){const antler=new THREE.Group();antler.position.set(x,1.5,0);rudolph.add(antler);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,7),gold);stem.position.y=.21;antler.add(stem);const fork=new THREE.Mesh(new THREE.CylinderGeometry(.018,.027,.24,7),gold);fork.position.set(x<0?-.07:.07,.36,0);fork.rotation.z=x<0?-.55:.55;antler.add(fork);}
+ const M=(color,roughness=.78,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const fur=M(0x9a5935,.94),furLight=M(0xb87549,.92),furDark=M(0x60351f,.96),cream=M(0xf4e5cf,.9),red=M(0x9f1729,.48),redLight=M(0xc52c3b,.42),white=M(0xfff5e4,.42),dark=M(0x211a19,.5),gold=M(0xe7b957,.28,.72),black=M(0x171719,.24),eyeWhite=M(0xfffdf3,.22),pink=M(0xd98c83,.65);
+ const noseMat=M(0xff2828,.18,.08,{emissive:0xff1010,emissiveIntensity:2.8}),sphere=new THREE.SphereGeometry(1,28,20);
+ function ball(g,m,x,y,z,a,b,c){const o=new THREE.Mesh(sphere,m);o.position.set(x,y,z);o.scale.set(a,b,c);g.add(o);o.castShadow=true;o.receiveShadow=true;return o;}
+ function tube(g,m,points,r=.045){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const o=new THREE.Mesh(new THREE.TubeGeometry(curve,24,r,8,false),m);g.add(o);return o;}
+ function limb(g,m,a,b,r1,r2){const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),dir=new THREE.Vector3().subVectors(end,start);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),14),m);o.position.copy(start).add(end).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());g.add(o);o.castShadow=true;return o;}
+ // A richly layered velvet Santa with a sculpted beard, expressive face and tailored details.
+ const santa=new THREE.Group();santa.position.set(-1.55,0,5.9);santa.scale.setScalar(1.02);scene.add(santa);
+ ball(santa,red,0,1.02,0,.59,.72,.43);ball(santa,redLight,0,1.35,.015,.56,.42,.43);
+ ball(santa,white,0,.58,.02,.61,.14,.45);ball(santa,white,0,1.57,.015,.63,.105,.46);
+ const belt=new THREE.Mesh(new THREE.CylinderGeometry(.585,.585,.15,40),dark);belt.position.y=.92;santa.add(belt);
+ const buckle=new THREE.Mesh(new THREE.BoxGeometry(.24,.22,.055),gold);buckle.position.set(0,.93,.445);santa.add(buckle);
+ const buckleCore=new THREE.Mesh(new THREE.BoxGeometry(.11,.11,.025),dark);buckleCore.position.set(0,.93,.48);santa.add(buckleCore);
+ for(const side of [-1,1]){
+  limb(santa,red,[side*.43,1.42,0],[side*.68,.94,.08],.17,.14);ball(santa,white,side*.68,.94,.08,.18,.13,.17);
+  ball(santa,redLight,side*.72,.75,.14,.17,.18,.16);ball(santa,white,side*.72,.58,.14,.19,.09,.18);
+  ball(santa,dark,side*.28,.19,.13,.23,.18,.34);ball(santa,white,side*.28,.34,.04,.23,.07,.23);
+ }
+ ball(santa,cream,0,1.93,.015,.42,.48,.37);
+ ball(santa,pink,-.405,1.91,.04,.085,.13,.09);ball(santa,pink,.405,1.91,.04,.085,.13,.09);
+ for(const side of [-1,1]){
+  ball(santa,pink,side*.22,1.83,.325,.12,.09,.055);ball(santa,eyeWhite,side*.145,2.02,.338,.085,.105,.045);
+  ball(santa,black,side*.135,2.02,.378,.039,.06,.025);ball(santa,white,side*.12,2.05,.399,.018,.022,.012);
+  const brow=ball(santa,white,side*.15,2.16,.34,.12,.035,.045);brow.rotation.z=side*.16;
+ }
+ ball(santa,pink,0,1.94,.405,.105,.085,.075);ball(santa,white,0,1.61,.25,.36,.34,.24);
+ for(let i=0;i<7;i++){const x=(i-3)*.085,y=1.48-Math.abs(i-3)*.045,lock=new THREE.Mesh(new THREE.ConeGeometry(.105,.32,12),white);lock.position.set(x,y,.36);lock.rotation.x=-.22;lock.rotation.z=(i-3)*-.055;santa.add(lock);}
+ ball(santa,white,-.13,1.86,.37,.19,.105,.12);ball(santa,white,.13,1.86,.37,.19,.105,.12);
+ const brim=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.15,32),white);brim.position.set(0,2.29,0);santa.add(brim);
+ const hat=new THREE.Mesh(new THREE.ConeGeometry(.34,.78,32,4),red);hat.position.set(-.04,2.69,-.015);hat.rotation.z=-.12;santa.add(hat);
+ ball(santa,white,-.1,3.09,-.025,.14,.14,.14);ball(santa,gold,0,2.3,.39,.055,.055,.04);
+ for(const y of [1.22,1.04,.82])ball(santa,gold,.12,y,.438,.045,.045,.025);
+ const santaGlow=new THREE.PointLight(0xffd39a,2.4,5,2);santaGlow.position.set(-.4,2.2,1.1);santa.add(santaGlow);
+ // Rudolph has a plush coat, four hooves, expressive eyes, branching antlers and a glowing nose.
+ const rudolph=new THREE.Group();rudolph.position.set(1.55,0,5.65);rudolph.scale.setScalar(1.02);scene.add(rudolph);
+ ball(rudolph,fur,0,1.0,0,.53,.58,.36);ball(rudolph,furLight,0,1.15,.22,.39,.39,.24);
+ ball(rudolph,fur,0,1.48,.02,.32,.48,.3);ball(rudolph,furLight,0,1.94,.06,.39,.42,.34);
+ ball(rudolph,cream,0,1.78,.34,.27,.18,.15);ball(rudolph,cream,0,1.61,.35,.24,.15,.13);
+ ball(rudolph,noseMat,0,1.78,.49,.13,.13,.12);
+ for(const side of [-1,1]){
+  ball(rudolph,eyeWhite,side*.17,2.02,.34,.095,.12,.05);ball(rudolph,black,side*.16,2.02,.385,.045,.067,.025);
+  ball(rudolph,white,side*.145,2.055,.408,.02,.025,.012);
+  const brow=ball(rudolph,furDark,side*.17,2.16,.34,.12,.035,.035);brow.rotation.z=side*.15;
+  const ear=ball(rudolph,fur,side*.38,2.12,.015,.13,.27,.09);ear.rotation.z=side*-.72;
+  const inner=ball(rudolph,pink,side*.4,2.13,.09,.065,.17,.025);inner.rotation.z=side*-.72;
+  const x=side*.31;limb(rudolph,fur,[x,.83,.04],[x*1.05,.28,.11],.105,.075);ball(rudolph,furDark,x*1.05,.17,.18,.12,.13,.17);
+ }
+ const tail=ball(rudolph,furLight,0,.99,-.39,.11,.23,.12);tail.rotation.x=-.6;
+ const collar=new THREE.Mesh(new THREE.CylinderGeometry(.32,.34,.12,32),red);collar.position.set(0,1.48,.02);rudolph.add(collar);ball(rudolph,gold,0,1.39,.33,.09,.1,.05);
+ for(const side of [-1,1]){
+  const base=[side*.2,2.25,.015];
+  tube(rudolph,gold,[base,[side*.24,2.52,.01],[side*.22,2.78,0],[side*.34,2.91,0]],.045);
+  tube(rudolph,gold,[[side*.22,2.65,.01],[side*.43,2.72,.02],[side*.48,2.91,.02]],.034);
+  tube(rudolph,gold,[[side*.25,2.53,.01],[side*.46,2.56,.01],[side*.58,2.7,.01]],.03);
+  ball(rudolph,gold,side*.34,2.91,0,.055,.055,.05);
+ }
+ const noseGlow=new THREE.PointLight(0xff2929,2.8,4,2);noseGlow.position.set(0,1.8,.72);rudolph.add(noseGlow);rudolph.userData.noseGlow=noseGlow;
  scene.userData.santa=santa;scene.userData.rudolph=rudolph;
 }
+
+function buildAtmosphere(){
+ const mountainMats=[0x172d2c,0x203b37,0x294842].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+ const snowMat=new THREE.MeshStandardMaterial({color:0xdce8df,roughness:.96});
+ // A distant alpine skyline gives the clearing a cinematic sense of scale.
+ for(let i=0;i<13;i++){
+  const x=-28+i*4.7,h=5.5+(i%4)*1.35+(Math.sin(i*2.1)+1)*1.2,w=3.8+(i%3)*.7,z=-17-(i%3)*2;
+  const peak=new THREE.Mesh(new THREE.ConeGeometry(w,h,5),mountainMats[i%3]);peak.position.set(x,h*.48,z);peak.rotation.y=i*.4;scene.add(peak);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(w*.56,h*.42,5),snowMat);cap.position.set(x,h*.82,z+.015);cap.rotation.y=i*.4;scene.add(cap);
+ }
+ const moonHalo=new THREE.Mesh(new THREE.SphereGeometry(2.35,32,24),new THREE.MeshBasicMaterial({color:0xb9d9d0,transparent:true,opacity:.07,depthWrite:false}));moonHalo.position.set(-12,13,-22);scene.add(moonHalo);
+ const moon=new THREE.Mesh(new THREE.SphereGeometry(1.12,40,32),new THREE.MeshStandardMaterial({color:0xf1ead4,emissive:0xb7c9b4,emissiveIntensity:.42,roughness:.85}));moon.position.set(-12,13,-22);scene.add(moon);
+ const moonLight=new THREE.PointLight(0x9bc9c0,24,48,2);moonLight.position.set(-12,12,-19);scene.add(moonLight);
+ for(let band=0;band<3;band++){
+  const pts=[];for(let j=0;j<=60;j++){const u=j/60;pts.push(new THREE.Vector3(-24+u*48,11+band*1.35+Math.sin(u*Math.PI*2+band)*1.15,-23-band*.7));}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const ribbon=new THREE.Mesh(new THREE.TubeGeometry(curve,110,.11+band*.035,8,false),new THREE.MeshBasicMaterial({color:[0x55c6a0,0x5e9fe0,0xb2d887][band],transparent:true,opacity:.24,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(ribbon);
+ }
+ // Snow drifts and a layered pine forest frame the village.
+ for(let i=0;i<11;i++){const x=-18+i*3.6,z=8+(i%3)*1.3,scale=1.5+(i%4)*.55;const drift=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),snowMat);drift.position.set(x,.04,z);drift.scale.set(scale,.24+(.1*(i%2)),1.2+(i%3)*.25);scene.add(drift);}
+ for(let i=0;i<24;i++){
+  const x=-22+i*1.9+(i%2)*.6;if(Math.abs(x)<4.6)continue;
+  const z=-5-(i%4)*2.4,h=5+(i%5)*.85,r=1.05+(i%3)*.2,pine=new THREE.Group();pine.position.set(x,0,z);scene.add(pine);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,h*.25,8),new THREE.MeshStandardMaterial({color:0x4b3528,roughness:1}));trunk.position.y=h*.12;pine.add(trunk);
+  for(let tier=0;tier<4;tier++){const y=h*.18+tier*h*.18,rr=r*(1-tier*.19),bough=new THREE.Mesh(new THREE.ConeGeometry(rr,h*.38,9),mountainMats[(i+tier)%3]);bough.position.y=y;pine.add(bough);const cap=new THREE.Mesh(new THREE.ConeGeometry(rr*.88,h*.34,9),new THREE.MeshStandardMaterial({color:0xcbd8d0,roughness:1,transparent:true,opacity:.56}));cap.position.y=y+.045;pine.add(cap);}
+ }
+}
+
 
 const particleSystems=[];
 function makeParticles(count,type){
@@ -315,7 +388,7 @@ function animate(){
   for(let i=0;i<sys.count;i++){const k=i*3;a[k]+=Math.sin(time*.45+sys.phase[i])*.0025;a[k+1]-=sys.vel[i]*dt*(sys.type==='gold'?(1+burst*.65):1);a[k+2]+=Math.cos(time*.3+sys.phase[i])*.0018;if(a[k+1]<-.5){a[k+1]=sys.type==='gold'?18+Math.random()*12:18+Math.random()*10;a[k]=(Math.random()-.5)*38;a[k+2]=(Math.random()-.5)*24;}}
   sys.points.geometry.attributes.position.needsUpdate=true;
  }
- if(tree?.userData.ornaments){tree.userData.ornaments.forEach((o,i)=>{o.position.y+=Math.sin(time*1.2+o.userData.phase)*.0009;});tree.userData.star.rotation.y=time*.3;tree.userData.star.rotation.z=Math.sin(time*.7)*.09;}if(scene.userData.santa)scene.userData.santa.position.y=Math.sin(time*1.8)*.035;if(scene.userData.rudolph)scene.userData.rudolph.position.y=Math.sin(time*2.2+.8)*.045;
+ if(tree?.userData.ornaments){tree.userData.ornaments.forEach((o,i)=>{o.position.y+=Math.sin(time*1.2+o.userData.phase)*.0009;});tree.userData.star.rotation.y=time*.3;tree.userData.star.rotation.z=Math.sin(time*.7)*.09;}if(scene.userData.santa)scene.userData.santa.position.y=Math.sin(time*1.8)*.035;if(scene.userData.rudolph){scene.userData.rudolph.position.y=Math.sin(time*2.2+.8)*.045;if(scene.userData.rudolph.userData.noseGlow)scene.userData.rudolph.userData.noseGlow.intensity=2.2+Math.sin(time*3.2)*.7;}
  renderer.render(scene,camera);
 }
 function onTreeClick(e){
@@ -334,7 +407,7 @@ const adventure=[
 ];
 let adventureIndex=0;const adventurePicks=[];
 function renderAdventure(){
- $('journey').classList.add('show');$('journeyCount').textContent=Math.min(adventureIndex+1,6)+' / 6';$('journeyBar').style.width=(Math.min(adventureIndex,6)/6*100)+'%';
+ $('journey').classList.add('show');$('journeyCount').textContent=Math.min(adventureIndex+1,3)+' / 3';$('journeyBar').style.width=(Math.min(adventureIndex,3)/3*100)+'%';
  if(adventureIndex>=adventure.length){
   $('journeyStep').textContent='THE FINAL SECRET';$('journeyCount').textContent='READY';$('journeyBar').style.width='100%';
   $('journeyTitle').textContent='Your final gift is waiting…';
